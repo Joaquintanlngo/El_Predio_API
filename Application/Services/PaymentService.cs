@@ -115,7 +115,7 @@ namespace Application.Services
                     TotalPrice = intent.Amount,
                     PaidAmount = intent.Amount,
                     CreatedAt = DateTime.UtcNow,
-                    Status = StatusEnum.Success
+                    Status = StatusEnum.Confirmed
                 };
 
                 await _reservationRepository.Create(reservation);

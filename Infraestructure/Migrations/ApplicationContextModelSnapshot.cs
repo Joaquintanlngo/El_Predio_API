@@ -27,6 +27,9 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("DepositPercentage")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -42,8 +45,8 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<float>("Price")
-                        .HasColumnType("REAL");
+                    b.Property<decimal>("Price")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -54,71 +57,78 @@ namespace Infrastructure.Migrations
                         {
                             Id = 1,
                             Category = "Techada",
+                            DepositPercentage = 30m,
                             Description = "Cancha techada con cesped cintetico y caucho",
                             Duration = "60 min",
                             IsAvailable = false,
                             Name = "5A",
-                            Price = 40000f
+                            Price = 40000m
                         },
                         new
                         {
                             Id = 2,
                             Category = "Techada",
+                            DepositPercentage = 30m,
                             Description = "Cancha techada con cesped cintetico y caucho",
                             Duration = "60 min",
                             IsAvailable = false,
                             Name = "5B",
-                            Price = 45000f
+                            Price = 45000m
                         },
                         new
                         {
                             Id = 3,
                             Category = "Techada",
+                            DepositPercentage = 30m,
                             Description = "Cancha techada con cesped cintetico y caucho",
                             Duration = "60 min",
                             IsAvailable = false,
                             Name = "6A",
-                            Price = 60000f
+                            Price = 60000m
                         },
                         new
                         {
                             Id = 4,
                             Category = "Techada",
+                            DepositPercentage = 30m,
                             Description = "Cancha techada con cesped cintetico y caucho",
                             Duration = "60 min",
                             IsAvailable = false,
                             Name = "6C",
-                            Price = 60000f
+                            Price = 60000m
                         },
                         new
                         {
                             Id = 5,
                             Category = "Techada",
+                            DepositPercentage = 30m,
                             Description = "Cancha techada con cesped cintetico y caucho",
                             Duration = "60 min",
                             IsAvailable = false,
                             Name = "7T",
-                            Price = 70000f
+                            Price = 70000m
                         },
                         new
                         {
                             Id = 6,
                             Category = "Aire Libre",
+                            DepositPercentage = 30m,
                             Description = "Cancha al aire libre con cesped cintetico y caucho",
                             Duration = "60 min",
                             IsAvailable = false,
                             Name = "7AL",
-                            Price = 70000f
+                            Price = 70000m
                         },
                         new
                         {
                             Id = 7,
                             Category = "Aire Libre",
+                            DepositPercentage = 30m,
                             Description = "Cancha al aire libre con cesped cintetico y caucho",
                             Duration = "60 min",
                             IsAvailable = false,
                             Name = "8AL",
-                            Price = 83000f
+                            Price = 83000m
                         });
                 });
 
@@ -184,6 +194,15 @@ namespace Infrastructure.Migrations
 
                     b.Property<DateOnly>("Date")
                         .HasColumnType("TEXT");
+
+                    b.Property<decimal>("DepositAmount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("MpPaymentId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<decimal>("PaidAmount")
                         .HasColumnType("TEXT");
@@ -255,7 +274,7 @@ namespace Infrastructure.Migrations
                             Id = 2,
                             Email = "joako.tanlon@gmail.com",
                             FullName = "Joaquin Tanlongo",
-                            Password = "$2a$11$txDwjcao//qN3bZ.rWonfO36lQxTlTHWa6l3Uvsn/tORGMx8QtLRi",
+                            Password = "$2a$11$sD8j6Fe3Z.9TJ5P2SqNfZuWKG.8nnqK0TonL9W8DQqsNwdBwjxRs2",
                             PhoneNumber = "3412122907",
                             Role = 1
                         },
@@ -264,7 +283,7 @@ namespace Infrastructure.Migrations
                             Id = 3,
                             Email = "marmax0504@gmail.com",
                             FullName = "Maximo Martin",
-                            Password = "$2a$11$NYA9lCD9JSOIQ9udtHej/.Dlsh/0t.i7BhnCyTNkj92qldjSDKxKy",
+                            Password = "$2a$11$UW5xiB14a1TtUQ/bgUFRbOFNuoFGACPOqmhLqUn73WSDPN3Wfp/Ga",
                             PhoneNumber = "3412122908",
                             Role = 1
                         },
@@ -273,7 +292,7 @@ namespace Infrastructure.Migrations
                             Id = 4,
                             Email = "marucomass@gmail.com",
                             FullName = "Mario Massonnat",
-                            Password = "$2a$11$W8sWh0lw8x/cuY0/SrjZtOBWpIy44gFPkjUT6tzLNEM24qWrZ0AW.",
+                            Password = "$2a$11$H6lSiytjfjYGcdIvNW/8w.CoiFkYw12MiqXdkPACSEvAfXhPy.3be",
                             PhoneNumber = "3412122909",
                             Role = 1
                         },
@@ -282,7 +301,7 @@ namespace Infrastructure.Migrations
                             Id = 5,
                             Email = "frandepe7@gmail.com",
                             FullName = "Francisco Depetrini",
-                            Password = "$2a$11$GwAsS4X5x.0sye1k7XKPSuTFT3kuopIUQ1ZENWCpW6jJCXIIwwo5C",
+                            Password = "$2a$11$HxqcsGu.9.Bc.vSWbbwlk.rLKc4bu59QHDGzCUB3UICGH1sqs/9fa",
                             PhoneNumber = "3412122910",
                             Role = 1
                         });
@@ -300,7 +319,7 @@ namespace Infrastructure.Migrations
                             Id = 1,
                             Email = "elpredio@gmail.com",
                             FullName = "El Predio",
-                            Password = "$2a$11$1Dm5IVEO0MfqrjW4XRqbne2yFJ8Gbx6qEW.ldvdlHDEyyTmTRRLRS",
+                            Password = "$2a$11$LdruSiXBLMyg26G1A2ISROOt.49PvCVUEO7pGXvpeXsyDzoeaXRRa",
                             PhoneNumber = "3412121111",
                             Role = 0
                         });

@@ -8,9 +8,9 @@ namespace Domain.Constants
 {
     public enum StatusEnum
     {
-        Pending,
-        Success,
-        Cancelled
-        
+        PendingPayment = 0, // esperando el pago de la seña
+        Confirmed = 1,      // seña pagada
+        Cancelled = 2,
+        Expired = 3         // no se pagó a tiempo
     }
 }

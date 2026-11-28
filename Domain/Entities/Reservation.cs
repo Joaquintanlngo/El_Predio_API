@@ -13,13 +13,18 @@ namespace Domain.Entities
         public DateOnly Date { get; set; }
         public TimeSpan Time { get; set; }
         public StatusEnum Status { get; set; }
-        public decimal TotalPrice { get; set; }
-        public decimal PaidAmount { get; set; }
+        public decimal TotalPrice { get; set; }      // precio de la cancha al momento de reservar
+        public decimal DepositAmount { get; set; }   // seña a pagar
+        public decimal PaidAmount { get; set; }      // lo que efectivamente se pagó
         public DateTime CreatedAt { get; set; }
+        public DateTime? ExpiresAt { get; set; }     // hasta cuándo se espera el pago
         public string? PreferenceId { get; set; }
+        public long? MpPaymentId { get; set; }       // id del pago en Mercado Pago
         public int ClientId { get; set; }
         public int CourtId { get; set; }
         public Client Client { get; set; }
         public Court Court { get; set; }
     }
+
+
 }

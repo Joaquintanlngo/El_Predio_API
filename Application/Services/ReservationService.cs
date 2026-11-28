@@ -100,7 +100,7 @@ namespace Application.Services
             {
                 Date = DateOnly.Parse(request.Date),
                 Time = TimeSpan.Parse(request.Time),
-                Status = StatusEnum.Pending,
+                Status = StatusEnum.PendingPayment,
                 TotalPrice = (decimal)court.Price,
                 ClientId = request.ClientId,
                 CourtId = request.CourtId,

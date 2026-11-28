@@ -123,7 +123,7 @@ namespace Infrastructure.Data.Repositories
         {
             var now = DateTime.UtcNow;
             var expired = await _context.Reservations
-                .Where(r => r.Status == StatusEnum.Pending && r.CreatedAt < now.AddMinutes(-5))
+                .Where(r => r.Status == StatusEnum.PendingPayment && r.CreatedAt < now.AddMinutes(-5))
                 .ToListAsync();
 
             if (expired.Any())

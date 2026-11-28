@@ -141,7 +141,7 @@ namespace Infrastructure.Services
                 var reservation = await _reservationRepository.GetByPreferenceId(preferenceId);
                 if (reservation != null)
                 {
-                    reservation.Status = StatusEnum.Success;
+                    reservation.Status = StatusEnum.Confirmed;
                     reservation.PaidAmount = payment.TransactionAmount ?? 0;
 
                     await _reservationRepository.Update(reservation);
