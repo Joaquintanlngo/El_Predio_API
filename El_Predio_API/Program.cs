@@ -6,7 +6,6 @@ using Infraestructure.Data.Repositories;
 using Infrastructure.Data.Repositories;
 using Infrastructure.Services;
 using MercadoPago.Config;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -95,11 +94,10 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 
 
 //conexion a la db
-var connection = new SqliteConnection("Data source =DB-ElPredio.db");
-connection.Open();
-
 builder.Services.AddDbContext<ApplicationContext>(options =>
-    options.UseSqlite(connection, b => b.MigrationsAssembly("Infrastructure")));
+    options.UseSqlite(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        b => b.MigrationsAssembly("Infrastructure")));
 
 builder.Services.AddCors(options =>
 {
