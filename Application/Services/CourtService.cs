@@ -21,6 +21,12 @@ namespace Application.Services
             return court.Select(CourtFrontDto.Create).ToList();
         }
 
+        public async Task<List<FieldsDto>> GetAllFields()
+        {
+            var court = await _courtRepository.GetAll();
+            return court.Select(FieldsDto.Create).ToList();
+        }
+
         public async Task<Court> GetById(int id)
         {
             return await _courtRepository.GetById(id);

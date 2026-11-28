@@ -30,6 +30,19 @@ namespace Web.Controllers
         }
 
         [HttpGet("[action]")]
+        public async Task<IActionResult> GetAllFields()
+        {
+            try
+            {
+                return Ok(await _courtService.GetAllFields());
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpGet("[action]")]
         public async Task<IActionResult> GetById(int id)
         {
             var court = await _courtService.GetById(id);
