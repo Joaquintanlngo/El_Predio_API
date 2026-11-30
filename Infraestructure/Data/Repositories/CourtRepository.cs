@@ -1,4 +1,5 @@
-﻿using Domain.Entities;
+﻿using Domain.Constants;
+using Domain.Entities;
 using Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,8 +17,9 @@ namespace Infraestructure.Data.Repositories
         public async Task<List<Court>> GetAllCourts()
         {
             return await _context.Courts
-                .Include(c => c.Reservations)
-                    .ThenInclude(c => c.Client)
+                .Include(c => c.Reservations
+                    .Where(r => r.Status == StatusEnum.PendingPayment || r.Status == StatusEnum.Confirmed))
+                    .ThenInclude(r => r.Client)
                 .ToListAsync();
         }
     }

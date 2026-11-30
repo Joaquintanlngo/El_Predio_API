@@ -6,6 +6,7 @@ using Domain.Interfaces;
 using MercadoPago.Client.Preference;
 using MercadoPago.Config;
 using MercadoPago.Resource.Preference;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
@@ -41,12 +42,12 @@ namespace Infrastructure.Services
             var request = new PreferenceRequest
             {
                 Items = new List<PreferenceItemRequest> {
-                    new PreferenceItemRequest {
-                        Title = title,
-                        Quantity = 1,
-                        UnitPrice = price,
-                    }
-                },
+            new PreferenceItemRequest {
+                Title = title,
+                Quantity = 1,
+                UnitPrice = price,
+            }
+        },
                 BackUrls = new PreferenceBackUrlsRequest { Success = successUrl },
                 AutoReturn = "approved",
                 NotificationUrl = "https://7dfffcc0715b.ngrok-free.app/api/MercadoPago",
@@ -67,7 +68,16 @@ namespace Infrastructure.Services
                 PreferenceId = preference.Id // importante!
             };
 
-            await _reservationService.CreateReservation(newReservation);
+            try
+            {
+                await _reservationService.CreateReservation(newReservation);
+            }
+            catch (DbUpdateException)
+            {
+                // El índice único rechazó la reserva: otra persona tomó el horario
+                // entre el chequeo de arriba y este insert.
+                throw new Exception("Ese horario acaba de ser reservado por otra persona.");
+            }
 
             return preference.InitPoint;
         }

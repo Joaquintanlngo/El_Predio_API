@@ -84,7 +84,10 @@ namespace Infrastructure.Data.Repositories
             return await _context.Reservations
                 .Include(c => c.Client)
                 .Include(c => c.Court)
-                .FirstOrDefaultAsync(c => c.CourtId == courtId && c.Date == date && c.Time == time);
+                .FirstOrDefaultAsync(c => c.CourtId == courtId
+                    && c.Date == date
+                    && c.Time == time
+                    && (c.Status == StatusEnum.PendingPayment || c.Status == StatusEnum.Confirmed));
         }
         public async Task<List<Reservation>> GetMyReservation(int userId, string status)
         {
@@ -119,18 +122,13 @@ namespace Infrastructure.Data.Repositories
             return await Task.FromResult(result);
         }
 
-        public async Task DeleteExpiredPendingReservations()
+        public async Task ExpirePendingReservations()
         {
-            var now = DateTime.UtcNow;
-            var expired = await _context.Reservations
-                .Where(r => r.Status == StatusEnum.PendingPayment && r.CreatedAt < now.AddMinutes(-5))
-                .ToListAsync();
+            var limit = DateTime.UtcNow.AddMinutes(-5);
 
-            if (expired.Any())
-            {
-                _context.Reservations.RemoveRange(expired);
-                await _context.SaveChangesAsync();
-            }
+            await _context.Reservations
+                .Where(r => r.Status == StatusEnum.PendingPayment && r.CreatedAt < limit)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, StatusEnum.Expired));
         }
     }
 }

@@ -25,7 +25,7 @@ namespace Infrastructure.Services
                 using (var scope = _scopeFactory.CreateScope())
                 {
                     var reservationRepo = scope.ServiceProvider.GetRequiredService<IReservationRepository>();
-                    await reservationRepo.DeleteExpiredPendingReservations();
+                    await reservationRepo.ExpirePendingReservations();
                 }
 
                 await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);

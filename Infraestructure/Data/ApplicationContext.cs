@@ -44,6 +44,13 @@ namespace Infraestructure.Data
                 .HasForeignKey(r => r.CourtId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Un solo turno activo por cancha, fecha y hora.
+            // Solo cuenta PendingPayment (0) y Confirmed (1); canceladas y vencidas no bloquean.
+            modelBuilder.Entity<Reservation>()
+                .HasIndex(r => new { r.CourtId, r.Date, r.Time })
+                .IsUnique()
+                .HasFilter("\"Status\" IN (0, 1)");
+
 
             modelBuilder.Entity<SysAdmin>().HasData(new SysAdmin
             {
