@@ -15,7 +15,7 @@ namespace Application.Models.Responses
         public decimal Price { get; set; }
         public string Description { get; set; }
         public string Category { get; set; }
-        public List<ReservationDto>? Reservations { get; set; }
+        public List<GetReservationDto>? Reservations { get; set; }
 
         public static CourtFrontDto Create(Court court)
         {
@@ -27,7 +27,7 @@ namespace Application.Models.Responses
                 Price = court.Price,
                 Description = court.Description,
                 Category = court.Category,
-                Reservations = court.Reservations?.Select(r => ReservationDto.Create(r)).ToList() ?? new()
+                Reservations = court.Reservations?.Select(GetReservationDto.Create).ToList() ?? new()
             };
         }
     }

@@ -16,10 +16,12 @@ namespace Infraestructure.Data.Repositories
 
         public async Task<List<Court>> GetAllCourts()
         {
+            var today = DateOnly.FromDateTime(DateTime.Now);
+
             return await _context.Courts
                 .Include(c => c.Reservations
-                    .Where(r => r.Status == StatusEnum.PendingPayment || r.Status == StatusEnum.Confirmed))
-                    .ThenInclude(r => r.Client)
+                    .Where(r => r.Date >= today
+                        && (r.Status == StatusEnum.PendingPayment || r.Status == StatusEnum.Confirmed)))
                 .ToListAsync();
         }
     }
