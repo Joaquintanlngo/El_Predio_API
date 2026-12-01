@@ -13,11 +13,13 @@ namespace Web.Controllers
     {
         private readonly IMercadoPagoService _mercadoPagoPayment;
         private readonly IWebhookService _webhookService;
+        private readonly ILogger<MercadoPagoController> _logger;
 
-        public MercadoPagoController(IMercadoPagoService mercadoPagoPayment, IWebhookService webhookService)
+        public MercadoPagoController(IMercadoPagoService mercadoPagoPayment, IWebhookService webhookService, ILogger<MercadoPagoController> logger)
         {
             _mercadoPagoPayment = mercadoPagoPayment;
             _webhookService = webhookService;
+            _logger = logger;
         }
 
 
@@ -42,19 +44,29 @@ namespace Web.Controllers
 
 
         [HttpPost]
-        [AllowAnonymous]
+        [AllowAnonymous] // lo llama Mercado Pago
         public async Task<IActionResult> ReceiveWebhook()
         {
             using var reader = new StreamReader(Request.Body);
             var json = await reader.ReadToEndAsync();
 
-            var queryParams = Request.Query.ToDictionary(k => k.Key, v => v.Value.ToString());
-            var headers = Request.Headers.ToDictionary(h => h.Key, h => h.Value.ToString());
+            var queryParams = Request.Query.ToDictionary(q => q.Key, q => q.Value.ToString());
+            var headers = Request.Headers.ToDictionary(h => h.Key, h => h.Value.ToString(), StringComparer.OrdinalIgnoreCase);
 
-
-            await _webhookService.HandlePaymentNotificationAsync(json, queryParams, headers);
-
-            return Ok(); // devolvemos 200 para que no reintente
+            try
+            {
+                await _webhookService.HandlePaymentNotificationAsync(json, queryParams, headers);
+                return Ok();
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Unauthorized();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error procesando el webhook");
+                return StatusCode(500); // Mercado Pago reintenta
+            }
         }
 
         [HttpPost("[action]")]

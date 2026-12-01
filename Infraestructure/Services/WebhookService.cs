@@ -1,20 +1,13 @@
 ﻿using Application.Interfaces;
-using Application.Models.Request;
-using Application.Services;
 using Domain.Constants;
 using Domain.Interfaces;
-using MercadoPago.Client.MerchantOrder;
 using MercadoPago.Client.Payment;
-using MercadoPago.Client.Preference;
-using MercadoPago.Config;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Threading.Tasks;
 
 namespace Infrastructure.Services
 {
@@ -22,150 +15,178 @@ namespace Infrastructure.Services
     {
         private readonly IConfiguration _config;
         private readonly IReservationRepository _reservationRepository;
+        private readonly ILogger<WebhookService> _logger;
 
-        public WebhookService(IConfiguration config, IReservationRepository reservationRepository)
+        public WebhookService(IConfiguration config, IReservationRepository reservationRepository, ILogger<WebhookService> logger)
         {
             _config = config;
             _reservationRepository = reservationRepository;
+            _logger = logger;
         }
 
         public async Task HandlePaymentNotificationAsync(string json, Dictionary<string, string> queryParams, Dictionary<string, string> headers)
         {
-            var secret = _config["MercadoPago:WebhookSecret"];
-            var signature = headers.GetValueOrDefault("x-signature");
-            var requestId = headers.GetValueOrDefault("x-request-id");
+            // 1. Tipo de notificación e id (vienen en la query o en el body)
+            var type = queryParams.GetValueOrDefault("type") ?? queryParams.GetValueOrDefault("topic");
+            var dataId = queryParams.GetValueOrDefault("data.id") ?? queryParams.GetValueOrDefault("id");
 
-            Console.WriteLine("Pase 0");
-            Console.WriteLine("📥 Webhook recibido:");
-            Console.WriteLine($"🔸 Body: {json}");
-
-            string dataId = queryParams.GetValueOrDefault("data.id");
-            string action = null;
-
-            if (string.IsNullOrEmpty(dataId))
+            if (string.IsNullOrEmpty(type) || string.IsNullOrEmpty(dataId))
             {
                 try
                 {
                     using var doc = JsonDocument.Parse(json);
-                    if (doc.RootElement.TryGetProperty("data", out var dataProp) &&
-                        dataProp.TryGetProperty("id", out var idProp))
-                    {
-                        dataId = idProp.GetString();
-                    }
-
-                    // Extraemos el tipo de acción si viene
-                    if (doc.RootElement.TryGetProperty("action", out var actionProp))
-                    {
-                        action = actionProp.GetString();
-                    }
+                    var root = doc.RootElement;
+                    if (type == null && root.TryGetProperty("type", out var t)) type = t.GetString();
+                    if (dataId == null && root.TryGetProperty("data", out var d) && d.TryGetProperty("id", out var i))
+                        dataId = i.ValueKind == JsonValueKind.Number ? i.GetRawText() : i.GetString();
                 }
-                catch (Exception ex)
+                catch (JsonException)
                 {
-                    Console.WriteLine($"❌ Error parseando el JSON: {ex.Message}");
+                    _logger.LogWarning("Webhook con body inválido, se ignora.");
                     return;
                 }
             }
 
-            Console.WriteLine("Pase 0.5");
-            Console.WriteLine($"🔸 dataId: {dataId}");
-            if (string.IsNullOrEmpty(dataId))
+            if (type != "payment")
             {
-                Console.WriteLine("❌ data.id vacío. Ignorando.");
+                _logger.LogInformation("Webhook de tipo {Type} ignorado.", type);
                 return;
             }
 
-            Console.WriteLine("Pase 1");
-
-            // Validación de firma
-            if (!string.IsNullOrEmpty(signature))
+            if (!long.TryParse(dataId, out var paymentId))
             {
-                var parts = signature.Split(',');
-                var ts = parts.FirstOrDefault(p => p.StartsWith("ts="))?.Split("=")[1];
-                var v1 = parts.FirstOrDefault(p => p.StartsWith("v1="))?.Split("=")[1];
-                var manifest = $"id:{dataId};request-id:{requestId};ts:{ts};";
-                var hash = ComputeHmacSHA256(manifest, secret);
-
-                if (hash != v1)
-                {
-                    Console.WriteLine("⚠️ Firma inválida, ignorando.");
-                    return;
-                }
+                _logger.LogWarning("Webhook de pago sin id válido: {DataId}", dataId);
+                return;
             }
 
-            Console.WriteLine("Pase 4");
+            // 2. Firma
+            if (!IsValidSignature(headers, queryParams.GetValueOrDefault("data.id") ?? dataId))
+                throw new UnauthorizedAccessException("Firma de webhook inválida.");
 
-            MercadoPagoConfig.AccessToken = _config["MercadoPago:AccessToken"];
-            var client = new PaymentClient();
-            var payment = await client.GetAsync(long.Parse(dataId));
+            // 3. Consultar el pago real a Mercado Pago (fuente de verdad)
+            var payment = await new PaymentClient().GetAsync(paymentId);
+            _logger.LogInformation("Pago {PaymentId}: estado {Status}, monto {Amount}, referencia {Ref}",
+                payment.Id, payment.Status, payment.TransactionAmount, payment.ExternalReference);
 
-            Console.WriteLine($"Pago recibido: ID={payment.Id}, Estado={payment.Status}, Monto={payment.TransactionAmount}");
-
-            Console.WriteLine("Pase 5");
-
-            if (payment.Status == "approved")
+            // 4. Buscar la reserva por ExternalReference
+            if (!int.TryParse(payment.ExternalReference, out var reservationId))
             {
-                Console.WriteLine($"✅ Pago aprobado: {payment.Id}");
+                _logger.LogWarning("Pago {PaymentId} sin ExternalReference válida.", payment.Id);
+                return;
+            }
 
-                // Obtener la orden de compra (merchant order)
-                var merchantOrderId = payment.Order?.Id;
-                if (merchantOrderId == null)
+            var reservation = await _reservationRepository.GetById(reservationId);
+            if (reservation == null)
+            {
+                _logger.LogWarning("No existe la reserva {ReservationId} del pago {PaymentId}.", reservationId, payment.Id);
+                return;
+            }
+
+            // Idempotencia: este pago ya confirmó esta reserva
+            if (reservation.Status == StatusEnum.Confirmed && reservation.MpPaymentId == payment.Id)
+            {
+                _logger.LogInformation("Pago {PaymentId} ya procesado.", payment.Id);
+                return;
+            }
+
+            // Pendiente o rechazado: no hacemos nada, la reserva vence sola
+            if (payment.Status != "approved")
+                return;
+
+            // 5. Validar monto
+            var paid = payment.TransactionAmount ?? 0;
+            if (paid < reservation.DepositAmount)
+            {
+                await RefundAsync(payment.Id!.Value, $"monto {paid} menor a la seña {reservation.DepositAmount}");
+                return;
+            }
+
+            // 6. Decidir según el estado de la reserva
+            if (reservation.Status == StatusEnum.PendingPayment || reservation.Status == StatusEnum.Expired)
+            {
+                // Si venció, verificar que nadie haya tomado el horario
+                if (reservation.Status == StatusEnum.Expired)
                 {
-                    Console.WriteLine("❌ No se pudo obtener el MerchantOrder ID");
-                    return;
-                }
+                    var other = await _reservationRepository.GetReservationByCourtDayTime(
+                        reservation.CourtId, reservation.Date, reservation.Time);
 
-                var moClient = new MerchantOrderClient();
-                var merchantOrder = await moClient.GetAsync(merchantOrderId.Value);
-
-                // Obtener la preferencia y la metadata
-                var preferenceClient = new PreferenceClient();
-                var preference = await preferenceClient.GetAsync(merchantOrder.PreferenceId);
-
-                if (merchantOrder.PreferenceId == null)
-                {
-                    Console.WriteLine("❌ No se pudo obtener el PreferenceId");
-                    return;
-                }
-
-                if (preference.ExpirationDateTo.HasValue && payment.DateApproved.HasValue)
-                {
-                    if (payment.DateApproved.Value > preference.ExpirationDateTo.Value)
+                    if (other != null && other.Id != reservation.Id)
                     {
-                        Console.WriteLine($"⚠️ Pago aprobado después de la expiración. Ignorando. PaymentDate: {payment.DateApproved}, ExpirationDateTo: {preference.ExpirationDateTo}");
+                        await RefundAsync(payment.Id!.Value, "pagó tarde y el horario ya fue tomado");
                         return;
                     }
                 }
 
-                var preferenceId = merchantOrder.PreferenceId;
+                reservation.Status = StatusEnum.Confirmed;
+                reservation.PaidAmount = paid;
+                reservation.MpPaymentId = payment.Id;
 
-                var reservation = await _reservationRepository.GetByPreferenceId(preferenceId);
-                if (reservation != null)
+                try
                 {
-                    reservation.Status = StatusEnum.Confirmed;
-                    reservation.PaidAmount = payment.TransactionAmount ?? 0;
-
                     await _reservationRepository.Update(reservation);
-                    Console.WriteLine($"✅ Reserva actualizada a Success para PreferenceId: {preferenceId}");
+                    _logger.LogInformation("Reserva {ReservationId} confirmada con el pago {PaymentId}.", reservation.Id, payment.Id);
                 }
-                else
+                catch (DbUpdateException)
                 {
-                    Console.WriteLine($"❌ No se encontró ninguna reserva con PreferenceId: {preferenceId}");
+                    // El índice único la rechazó: otra reserva tomó el horario justo ahora
+                    await RefundAsync(payment.Id!.Value, "el horario fue tomado mientras se confirmaba");
                 }
-
-                Console.WriteLine($"✅ Reserva creada con ID: {reservation.Id}");
+                return;
             }
 
-            Console.WriteLine("Pase 7");
+            // Cancelada (u otro estado): devolver la plata
+            await RefundAsync(payment.Id!.Value, $"la reserva {reservation.Id} está en estado {reservation.Status}");
         }
 
-
-        private string ComputeHmacSHA256(string message, string key)
+        private async Task RefundAsync(long paymentId, string reason)
         {
-            var keyBytes = Encoding.UTF8.GetBytes(key);
-            var messageBytes = Encoding.UTF8.GetBytes(message);
-            using var hmac = new HMACSHA256(keyBytes);
-            var hashBytes = hmac.ComputeHash(messageBytes);
-            return BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
+            _logger.LogWarning("Reembolsando pago {PaymentId}: {Reason}", paymentId, reason);
+            try
+            {
+                await new PaymentRefundClient().RefundAsync(paymentId);
+            }
+            catch (Exception ex)
+            {
+                // Si el reembolso falla hay que hacerlo a mano desde el panel de Mercado Pago
+                _logger.LogError(ex, "No se pudo reembolsar el pago {PaymentId}.", paymentId);
+            }
+        }
+
+        private bool IsValidSignature(Dictionary<string, string> headers, string dataId)
+        {
+            var secret = _config["MercadoPago:WebhookSecret"];
+            if (string.IsNullOrWhiteSpace(secret))
+            {
+                _logger.LogWarning("WebhookSecret no configurado: se omite la validación de firma.");
+                return true;
+            }
+
+            var signature = headers.GetValueOrDefault("x-signature");
+            if (string.IsNullOrEmpty(signature))
+            {
+                // El pago igual se verifica contra la API de Mercado Pago
+                _logger.LogWarning("Notificación sin x-signature.");
+                return true;
+            }
+
+            string? ts = null, v1 = null;
+            foreach (var part in signature.Split(','))
+            {
+                var kv = part.Split('=', 2);
+                if (kv.Length != 2) continue;
+                if (kv[0].Trim() == "ts") ts = kv[1].Trim();
+                if (kv[0].Trim() == "v1") v1 = kv[1].Trim();
+            }
+
+            if (ts == null || v1 == null) return false;
+
+            var requestId = headers.GetValueOrDefault("x-request-id");
+            var manifest = $"id:{dataId.ToLowerInvariant()};request-id:{requestId};ts:{ts};";
+
+            using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
+            var hash = Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(manifest))).ToLowerInvariant();
+
+            return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(hash), Encoding.UTF8.GetBytes(v1));
         }
     }
 }
