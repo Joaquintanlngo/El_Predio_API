@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -32,7 +33,12 @@ namespace Infrastructure.Services
         }
         public async Task<string> CreatePaymentAsync(decimal price, string title, string successUrl, string date, string time, int clientId, int courtId)
         {
-            var reservation = await _reservationRepository.GetReservationByCourtDayTime(courtId, DateOnly.Parse(date), TimeSpan.Parse(time));
+            var parsedDate = DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var parsedTime = TimeSpan.Parse(time, CultureInfo.InvariantCulture);
+
+            BookingRules.Validate(parsedDate, parsedTime);
+
+            var reservation = await _reservationRepository.GetReservationByCourtDayTime(courtId, parsedDate, parsedTime);
 
             if (reservation != null) throw new Exception("La reserva ya está ocupada");
 

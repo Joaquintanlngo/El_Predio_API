@@ -6,6 +6,7 @@ using Domain.Entities;
 using Domain.Interfaces;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -96,12 +97,18 @@ namespace Application.Services
 
             if (court == null) throw new Exception("Court not exist");
 
+            // Parsear fecha y hora con formato fijo y validar el horario
+            var date = DateOnly.ParseExact(request.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var time = TimeSpan.Parse(request.Time, CultureInfo.InvariantCulture);
+
+            BookingRules.Validate(date, time);
+
             var reservation = new Reservation()
             {
-                Date = DateOnly.Parse(request.Date),
-                Time = TimeSpan.Parse(request.Time),
+                Date = date,
+                Time = time,
                 Status = StatusEnum.PendingPayment,
-                TotalPrice = (decimal)court.Price,
+                TotalPrice = court.Price,
                 ClientId = request.ClientId,
                 CourtId = request.CourtId,
                 CreatedAt = DateTime.UtcNow,
