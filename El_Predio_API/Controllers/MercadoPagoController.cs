@@ -56,5 +56,20 @@ namespace Web.Controllers
 
             return Ok(); // devolvemos 200 para que no reintente
         }
+
+        [HttpPost("[action]")]
+        [Authorize]
+        public async Task<IActionResult> Checkout([FromBody] CheckoutRequest request)
+        {
+            try
+            {
+                var result = await _mercadoPagoPayment.CreateCheckoutAsync(User.GetUserIntId(), request);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
     }
 }

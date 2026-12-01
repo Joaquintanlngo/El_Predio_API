@@ -124,10 +124,12 @@ namespace Infrastructure.Data.Repositories
 
         public async Task ExpirePendingReservations()
         {
+            // Margen de 5 min después del vencimiento por si el webhook llega tarde
             var limit = DateTime.UtcNow.AddMinutes(-5);
 
             await _context.Reservations
-                .Where(r => r.Status == StatusEnum.PendingPayment && r.CreatedAt < limit)
+                .Where(r => r.Status == StatusEnum.PendingPayment
+                    && (r.ExpiresAt < limit || (r.ExpiresAt == null && r.CreatedAt < limit)))
                 .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, StatusEnum.Expired));
         }
     }
