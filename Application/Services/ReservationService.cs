@@ -130,11 +130,21 @@ namespace Application.Services
         }
 
 
-        public async Task DeleteReservationPending(int courtId, DateOnly date, TimeSpan time)
+    
+
+        public async Task CancelPendingReservation(int reservationId, int userId)
         {
-            var reservation = await _reservationRepository.GetReservationByCourtDayTime(courtId, date, time);
-            if (reservation == null) throw new Exception("Reservation not exist");
-            await _reservationRepository.Delete(reservation);
+            var reservation = await _reservationRepository.GetById(reservationId)
+                ?? throw new Exception("La reserva no existe.");
+
+            if (reservation.ClientId != userId)
+                throw new UnauthorizedAccessException("No podés cancelar una reserva de otro usuario.");
+
+            if (reservation.Status != StatusEnum.PendingPayment)
+                throw new Exception("Solo se pueden cancelar reservas pendientes de pago.");
+
+            reservation.Status = StatusEnum.Cancelled;
+            await _reservationRepository.Update(reservation);
         }
     }
 }

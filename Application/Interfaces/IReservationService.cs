@@ -20,6 +20,6 @@ namespace Application.Interfaces
         Task<List<MyReservationsDto>> GetMyReservation(int userId, string status);
         Task<Reservation> CreateReservation(ReservationRequest request);
         Task<Reservation> DeleteReservation(int reservationId);
-        Task DeleteReservationPending(int courtId, DateOnly date, TimeSpan time);
+        Task CancelPendingReservation(int reservationId, int userId);
     }
 }

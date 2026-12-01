@@ -147,17 +147,23 @@ namespace Web.Controllers
             }
         }
 
-        [HttpDelete("[action]")]
-        public async Task<IActionResult> DeleteReservationPending(int courtId, string date, string time)
+       
+
+        [HttpPost("{id:int}/Cancel")]
+        public async Task<IActionResult> Cancel(int id)
         {
             try
             {
-                await _reservationService.DeleteReservationPending(courtId, DateOnly.Parse(date), TimeSpan.Parse(time));
+                await _reservationService.CancelPendingReservation(id, User.GetUserIntId());
                 return Ok();
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, new { message = ex.Message });
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequest(new { message = ex.Message });
             }
         }
     }
