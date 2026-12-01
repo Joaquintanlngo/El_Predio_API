@@ -1,5 +1,6 @@
 ﻿using Application.Interfaces;
 using Application.Models.Request;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +10,7 @@ namespace Web.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
@@ -19,7 +21,7 @@ namespace Web.Controllers
         }
 
         [HttpPost("[action]")]
-
+        [AllowAnonymous]
         public async Task<IActionResult> Login(LoginRequest user)
         {
             var token = await _authService.Login(user);
@@ -46,6 +48,7 @@ namespace Web.Controllers
         }
 
         [HttpPost("[action]")]
+        [AllowAnonymous]
         public async Task<IActionResult> CreateUser(CreateUserRequest request)
         {
             try

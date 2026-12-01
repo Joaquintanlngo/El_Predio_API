@@ -1,5 +1,6 @@
 ﻿using Application.Interfaces;
 using Application.Models.Request;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,6 +21,7 @@ namespace Web.Controllers
 
 
         [HttpPost("[action]")]
+        [Authorize]
         public async Task<IActionResult> CreatePayment([FromBody] DataPaymentRequest data)
         {
             try
@@ -35,6 +37,7 @@ namespace Web.Controllers
 
 
         [HttpPost]
+        [AllowAnonymous]
         public async Task<IActionResult> ReceiveWebhook()
         {
             using var reader = new StreamReader(Request.Body);

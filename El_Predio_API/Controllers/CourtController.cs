@@ -1,5 +1,6 @@
 ﻿using Application.Interfaces;
 using Application.Models.Request;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -51,18 +52,21 @@ namespace Web.Controllers
         }
 
         [HttpPost("[action]")]
+        [Authorize(Roles = "SysAdmin")]
         public async Task<IActionResult> Create(CourtRequest request)
         {
             return Ok(await _courtService.Create(request));
         }
 
         [HttpPut("[action]")]
+        [Authorize(Roles = "SysAdmin")]
         public async Task<IActionResult> Update(CourtUpdateRequest request)
         {
             return Ok(await _courtService.Update(request));
         }
 
         [HttpDelete("[action]")]
+        [Authorize(Roles = "SysAdmin")]
         public async Task<IActionResult> Delete(int id)
         {
             return Ok(await _courtService.Delete(id));

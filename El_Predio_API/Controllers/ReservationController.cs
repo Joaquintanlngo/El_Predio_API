@@ -1,6 +1,7 @@
 ﻿using Application.Interfaces;
 using Application.Models.Request;
 using Domain.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Web.Extensions;
@@ -9,6 +10,7 @@ namespace Web.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class ReservationController : ControllerBase
     {
         private readonly IReservationService _reservationService;
@@ -19,6 +21,7 @@ namespace Web.Controllers
         }
 
         [HttpGet("[action]")]
+        [Authorize(Roles = "SysAdmin")]
         public async Task<IActionResult> GetAll()
         {
             try
@@ -32,6 +35,7 @@ namespace Web.Controllers
         }
 
         [HttpGet("[action]")]
+        [Authorize(Roles = "SysAdmin")]
         public async Task<IActionResult> GetReservationByCourtDayTime(int courtId, string date, string time)
         {
             try
@@ -46,6 +50,7 @@ namespace Web.Controllers
         }
 
         [HttpGet("[action]/Filter-For-Today")]
+        [Authorize(Roles = "SysAdmin")]
         public async Task<IActionResult> GetAllReservationDay()
         {
             try
@@ -59,6 +64,7 @@ namespace Web.Controllers
         }
 
         [HttpGet("[action]/Filter-For-Day")]
+        [Authorize(Roles = "SysAdmin")]
         public async Task<IActionResult> GetAllReservation(string date)
         {
             try
@@ -72,6 +78,7 @@ namespace Web.Controllers
         }
 
         [HttpGet("[action]")]
+        [Authorize(Roles = "SysAdmin")]
         public async Task<IActionResult> GetAllReservationForCourt(string courtName)
         {
             try
@@ -85,6 +92,7 @@ namespace Web.Controllers
         }
 
         [HttpGet("[action]/Filter-For-Court-Of-Today")]
+        [Authorize(Roles = "SysAdmin")]
         public async Task<IActionResult> GetAllReservationForCourtOfDay(int courtId, string date)
         {
             try
@@ -112,6 +120,7 @@ namespace Web.Controllers
         }
 
         [HttpPost("[action]")]
+        [Authorize(Roles = "SysAdmin")]
         public async Task<IActionResult> Create(ReservationRequest request)
         {
             try
@@ -125,6 +134,7 @@ namespace Web.Controllers
         }
 
         [HttpDelete("[action]")]
+        [Authorize(Roles = "SysAdmin")]
         public async Task<IActionResult> Delete(int reservationId)
         {
             try
