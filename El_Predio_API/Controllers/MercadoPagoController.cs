@@ -3,6 +3,7 @@ using Application.Models.Request;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Web.Extensions;
 
 namespace Web.Controllers
 {
@@ -26,7 +27,11 @@ namespace Web.Controllers
         {
             try
             {
-                var url = await _mercadoPagoPayment.CreatePaymentAsync(data.Price, data.Title, data.SuccessUrl, data.Date, data.Time, data.ClientId, data.CourtId);
+                var clientId = User.GetUserIntId(); // del token, no del body
+
+                var url = await _mercadoPagoPayment.CreatePaymentAsync(
+                    data.Price, data.Title, data.SuccessUrl, data.Date, data.Time, clientId, data.CourtId);
+
                 return Ok(new { url = url });
             }
             catch (Exception ex)
