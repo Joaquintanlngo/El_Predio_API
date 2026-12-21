@@ -1,6 +1,7 @@
 ﻿using Application.Interfaces;
 using Domain.Constants;
 using Domain.Interfaces;
+using MercadoPago.Client.MerchantOrder;
 using MercadoPago.Client.Payment;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -47,28 +48,56 @@ namespace Infrastructure.Services
                 }
             }
 
-            if (type != "payment")
+            // 2a. Notificación de pago: procesamos ese pago
+            if (type == "payment")
             {
-                _logger.LogInformation("Webhook de tipo {Type} ignorado.", type);
+                if (!long.TryParse(dataId, out var paymentId))
+                {
+                    _logger.LogWarning("Webhook de pago sin id válido: {DataId}", dataId);
+                    return;
+                }
+
+                if (!IsValidSignature(headers, queryParams.GetValueOrDefault("data.id") ?? dataId))
+                    throw new UnauthorizedAccessException("Firma de webhook inválida.");
+
+                await ProcessPaymentAsync(paymentId);
                 return;
             }
 
-            if (!long.TryParse(dataId, out var paymentId))
+            // 2b. Notificación de orden: trae la lista de pagos, procesamos cada uno
+            if (type == "merchant_order")
             {
-                _logger.LogWarning("Webhook de pago sin id válido: {DataId}", dataId);
+                if (!long.TryParse(dataId, out var orderId))
+                {
+                    _logger.LogWarning("Webhook de orden sin id válido: {DataId}", dataId);
+                    return;
+                }
+
+                var order = await new MerchantOrderClient().GetAsync(orderId);
+                _logger.LogInformation("Orden {OrderId} con {Count} pago(s).", orderId, order.Payments?.Count ?? 0);
+
+                if (order.Payments != null)
+                {
+                    foreach (var p in order.Payments)
+                    {
+                        if (p.Id.HasValue)
+                            await ProcessPaymentAsync(p.Id.Value);
+                    }
+                }
                 return;
             }
 
-            // 2. Firma
-            if (!IsValidSignature(headers, queryParams.GetValueOrDefault("data.id") ?? dataId))
-                throw new UnauthorizedAccessException("Firma de webhook inválida.");
+            _logger.LogInformation("Webhook de tipo {Type} ignorado.", type);
+        }
 
-            // 3. Consultar el pago real a Mercado Pago (fuente de verdad)
+        private async Task ProcessPaymentAsync(long paymentId)
+        {
+            // Consultar el pago real a Mercado Pago (fuente de verdad)
             var payment = await new PaymentClient().GetAsync(paymentId);
             _logger.LogInformation("Pago {PaymentId}: estado {Status}, monto {Amount}, referencia {Ref}",
                 payment.Id, payment.Status, payment.TransactionAmount, payment.ExternalReference);
 
-            // 4. Buscar la reserva por ExternalReference
+            // Buscar la reserva por ExternalReference
             if (!int.TryParse(payment.ExternalReference, out var reservationId))
             {
                 _logger.LogWarning("Pago {PaymentId} sin ExternalReference válida.", payment.Id);
@@ -94,7 +123,7 @@ namespace Infrastructure.Services
             if (payment.Status != "approved")
                 return;
 
-            // 5. Validar monto
+            // Validar monto
             var paid = payment.TransactionAmount ?? 0;
             if (paid < reservation.DepositAmount)
             {
@@ -102,7 +131,7 @@ namespace Infrastructure.Services
                 return;
             }
 
-            // 6. Decidir según el estado de la reserva
+            // Decidir según el estado de la reserva
             if (reservation.Status == StatusEnum.PendingPayment || reservation.Status == StatusEnum.Expired)
             {
                 // Si venció, verificar que nadie haya tomado el horario
@@ -135,7 +164,7 @@ namespace Infrastructure.Services
                 return;
             }
 
-            // Cancelada (u otro estado): devolver la plata
+            // Cancelada sin haberse pagado nunca: devolver la plata
             await RefundAsync(payment.Id!.Value, $"la reserva {reservation.Id} está en estado {reservation.Status}");
         }
 
