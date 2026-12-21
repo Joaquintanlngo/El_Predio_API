@@ -104,7 +104,8 @@ namespace Infrastructure.Data.Repositories
             if (status == "Activas")
             {
                 query = query.Where(c =>
-                    c.Date > currentDay || (c.Date == currentDay && c.Time >= currentTime)
+                    (c.Status == StatusEnum.PendingPayment || c.Status == StatusEnum.Confirmed)
+                    && (c.Date > currentDay || (c.Date == currentDay && c.Time >= currentTime))
                 );
             }
             else if (status == "Pasadas")

@@ -145,7 +145,7 @@ namespace Infrastructure.Services
             {
                 new PreferenceItemRequest
                 {
-                    Title = $"Seña cancha {court.Name} - {date:dd/MM} {time:hh\\:mm} hs",
+                    Title = $"Seña cancha {court.Name} - {date:dd'/'MM} {time:hh\\:mm} hs",
                     Quantity = 1,
                     UnitPrice = deposit,
                     CurrencyId = "ARS"
