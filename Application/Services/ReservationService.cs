@@ -130,9 +130,69 @@ namespace Application.Services
         }
 
 
-    
 
-        public async Task CancelPendingReservation(int reservationId, int userId)
+
+        public async Task<CancellationInfoDto> GetCancellationPreview(int reservationId, int userId)
+        {
+            var reservation = await GetOwnReservation(reservationId, userId);
+            var (canCancel, isLate, reason) = EvaluateCancellation(reservation);
+
+            if (!canCancel)
+                return new CancellationInfoDto { CanCancel = false, Message = reason };
+
+            string message;
+            if (reservation.Status == StatusEnum.PendingPayment)
+                message = "Tu reserva todavía no está pagada. Si la cancelás, el horario queda libre para otros jugadores.";
+            else if (isLate)
+                message = $"Faltan menos de {BookingRules.CancellationDeadlineHours} hs para tu turno. Si cancelás, perdés la seña de ${reservation.DepositAmount:N0}. El horario va a quedar libre para otros jugadores.";
+            else
+                message = $"Si cancelás, el horario queda libre. Después podés comunicarte con el complejo para consultar por la devolución de la seña de ${reservation.DepositAmount:N0}.";
+
+            return new CancellationInfoDto
+            {
+                CanCancel = true,
+                IsLate = isLate,
+                RefundReviewRequired = reservation.Status == StatusEnum.Confirmed && !isLate,
+                DepositAmount = reservation.DepositAmount,
+                Message = message
+            };
+        }
+
+        public async Task<CancellationInfoDto> CancelReservation(int reservationId, int userId)
+        {
+            var reservation = await GetOwnReservation(reservationId, userId);
+            var (canCancel, isLate, reason) = EvaluateCancellation(reservation);
+
+            if (!canCancel)
+                throw new Exception(reason);
+
+            var wasConfirmed = reservation.Status == StatusEnum.Confirmed;
+
+            reservation.Status = StatusEnum.Cancelled;
+            reservation.CancelledAt = DateTime.UtcNow;
+            reservation.RefundReviewRequired = wasConfirmed && !isLate;
+            await _reservationRepository.Update(reservation);
+
+            string message;
+            if (!wasConfirmed)
+                message = "Reserva cancelada. El horario quedó libre.";
+            else if (isLate)
+                message = $"Reserva cancelada. La seña no se devuelve porque se canceló con menos de {BookingRules.CancellationDeadlineHours} hs de anticipación.";
+            else
+                message = "Reserva cancelada. Comunicate con el complejo para gestionar la devolución de la seña.";
+
+            return new CancellationInfoDto
+            {
+                CanCancel = false, // ya está cancelada
+                IsLate = isLate,
+                RefundReviewRequired = reservation.RefundReviewRequired,
+                DepositAmount = reservation.DepositAmount,
+                Message = message
+            };
+        }
+
+        // Busca la reserva y verifica que sea del usuario
+        private async Task<Reservation> GetOwnReservation(int reservationId, int userId)
         {
             var reservation = await _reservationRepository.GetById(reservationId)
                 ?? throw new Exception("La reserva no existe.");
@@ -140,11 +200,25 @@ namespace Application.Services
             if (reservation.ClientId != userId)
                 throw new UnauthorizedAccessException("No podés cancelar una reserva de otro usuario.");
 
-            if (reservation.Status != StatusEnum.PendingPayment)
-                throw new Exception("Solo se pueden cancelar reservas pendientes de pago.");
+            return reservation;
+        }
 
-            reservation.Status = StatusEnum.Cancelled;
-            await _reservationRepository.Update(reservation);
+        // La regla de negocio, en un solo lugar
+        private static (bool canCancel, bool isLate, string? reason) EvaluateCancellation(Reservation reservation)
+        {
+            if (reservation.Status != StatusEnum.PendingPayment && reservation.Status != StatusEnum.Confirmed)
+                return (false, false, "Esta reserva ya no está activa.");
+
+            var start = reservation.Date.ToDateTime(TimeOnly.FromTimeSpan(reservation.Time));
+            var timeLeft = start - DateTime.Now;
+
+            if (timeLeft <= TimeSpan.Zero)
+                return (false, false, "El turno ya empezó o pasó, no se puede cancelar.");
+
+            var isLate = reservation.Status == StatusEnum.Confirmed
+                && timeLeft < TimeSpan.FromHours(BookingRules.CancellationDeadlineHours);
+
+            return (true, isLate, null);
         }
     }
 }

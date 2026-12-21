@@ -147,15 +147,31 @@ namespace Web.Controllers
             }
         }
 
-       
+
+
+        [HttpGet("{id:int}/CancelPreview")]
+        public async Task<IActionResult> CancelPreview(int id)
+        {
+            try
+            {
+                return Ok(await _reservationService.GetCancellationPreview(id, User.GetUserIntId()));
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
 
         [HttpPost("{id:int}/Cancel")]
         public async Task<IActionResult> Cancel(int id)
         {
             try
             {
-                await _reservationService.CancelPendingReservation(id, User.GetUserIntId());
-                return Ok();
+                return Ok(await _reservationService.CancelReservation(id, User.GetUserIntId()));
             }
             catch (UnauthorizedAccessException ex)
             {

@@ -82,8 +82,9 @@ namespace Infrastructure.Services
                 return;
             }
 
-            // Idempotencia: este pago ya confirmó esta reserva
-            if (reservation.Status == StatusEnum.Confirmed && reservation.MpPaymentId == payment.Id)
+            // Idempotencia: este pago ya se aplicó a esta reserva,
+            // aunque después el cliente la haya cancelado
+            if (reservation.MpPaymentId == payment.Id)
             {
                 _logger.LogInformation("Pago {PaymentId} ya procesado.", payment.Id);
                 return;
