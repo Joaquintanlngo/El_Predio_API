@@ -25,7 +25,8 @@ namespace Application.Models.Responses
         public DateTime? CancelledAt { get; set; }
         public bool RefundReviewRequired { get; set; }
         public DateTime? RefundResolvedAt { get; set; }
-        public bool? RefundGranted { get; set; }    
+        public bool? RefundGranted { get; set; }
+        public long? MpPaymentId { get; set; }
 
 
         public static ReservationDto Create(Reservation reservation)
@@ -50,6 +51,7 @@ namespace Application.Models.Responses
                 RefundReviewRequired = reservation.RefundReviewRequired,
                 RefundResolvedAt = reservation.RefundResolvedAt,
                 RefundGranted = reservation.RefundGranted,
+                MpPaymentId = reservation.MpPaymentId
                 };
         }
     }

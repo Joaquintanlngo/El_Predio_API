@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Text;
 using System.Threading.Tasks;
 using static System.Runtime.InteropServices.JavaScript.JSType;
@@ -23,6 +24,10 @@ namespace Infrastructure.Data.Repositories
             _context = context;
         }
 
+
+        private static readonly Expression<Func<Reservation, bool>> RelevantForOwner = r =>
+    r.Status == StatusEnum.Confirmed
+    || (r.Status == StatusEnum.Cancelled && r.MpPaymentId != null);
         public async Task<List<Reservation>> GetAllAsync()
         {
             return await _context.Reservations
@@ -38,24 +43,18 @@ namespace Infrastructure.Data.Repositories
             return await _context.Reservations
                 .FirstOrDefaultAsync(r => r.PreferenceId == preferenceId);
         }
-        public async Task<List<Reservation>> GetAllReservationForToDay(DateOnly date)
-        {
-            return (await _context.Reservations
-                .Include(c => c.Client)
-                .Include(c => c.Court)
-                .Where(c => c.Date == date)
-                .ToListAsync())
-                .OrderBy(c => c.Time)
-                .ToList();
-        }
+        public Task<List<Reservation>> GetAllReservationForToDay(DateOnly date)
+    => GetAllReservationForDay(date);
         public async Task<List<Reservation>> GetAllReservationForDay(DateOnly date)
         {
             return (await _context.Reservations
                 .Include(c => c.Client)
                 .Include(c => c.Court)
                 .Where(c => c.Date == date)
+                .Where(RelevantForOwner)
                 .ToListAsync())
                 .OrderBy(c => c.Time)
+                .ThenBy(c => c.Status) // en el mismo horario, la señada antes que la cancelada
                 .ToList();
         }
         public async Task<List<Reservation>> GetAllReservationForCourt(string courtName)
@@ -147,6 +146,41 @@ namespace Infrastructure.Data.Repositories
                 .Where(r => r.RefundReviewRequired && r.RefundResolvedAt == null)
                 .OrderBy(r => r.CancelledAt) // la más vieja primero: es la que lleva más tiempo esperando
                 .ToListAsync();
+        }
+
+        // Todas las reservas del día, de cualquier estado: el servicio decide qué mostrar
+        public async Task<List<Reservation>> GetAllForAgenda(DateOnly date)
+        {
+            return await _context.Reservations
+                .Include(r => r.Client)
+                .Include(r => r.Court)
+                .Where(r => r.Date == date)
+                .ToListAsync();
+        }
+
+        public async Task<List<Reservation>> Search(string query)
+        {
+            var q = query.Trim().ToLower();
+            int.TryParse(q, out var reservationId);
+            long.TryParse(q, out var paymentId);
+
+            var results = await _context.Reservations
+                .Include(r => r.Client)
+                .Include(r => r.Court)
+                .Where(r =>
+                    r.Client.FullName.ToLower().Contains(q)
+                    || r.Client.Email.ToLower().Contains(q)
+                    || r.Client.PhoneNumber.Contains(q)
+                    || (reservationId > 0 && r.Id == reservationId)
+                    || (paymentId > 0 && r.MpPaymentId == paymentId))
+                .ToListAsync();
+
+            // Más recientes primero; el orden por hora se hace en memoria por SQLite
+            return results
+                .OrderByDescending(r => r.Date)
+                .ThenByDescending(r => r.Time)
+                .Take(100)
+                .ToList();
         }
     }
 }

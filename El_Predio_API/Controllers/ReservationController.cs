@@ -4,6 +4,7 @@ using Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Globalization;
 using Web.Extensions;
 
 namespace Web.Controllers
@@ -223,6 +224,39 @@ namespace Web.Controllers
             {
                 await _reservationService.ResolveRefundReview(id, request.Granted);
                 return Ok();
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+
+        [HttpGet("[action]")]
+        [Authorize(Roles = "SysAdmin")]
+        public async Task<IActionResult> Agenda(string? date)
+        {
+            try
+            {
+                var day = string.IsNullOrEmpty(date)
+                    ? DateOnly.FromDateTime(DateTime.Now)
+                    : DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+                return Ok(await _reservationService.GetAgenda(day));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpGet("[action]")]
+        [Authorize(Roles = "SysAdmin")]
+        public async Task<IActionResult> Search(string q)
+        {
+            try
+            {
+                return Ok(await _reservationService.Search(q));
             }
             catch (Exception ex)
             {

@@ -277,5 +277,71 @@ namespace Application.Services
             reservation.RefundResolvedAt = DateTime.UtcNow;
             await _reservationRepository.Update(reservation);
         }
+
+
+        public async Task<AgendaDto> GetAgenda(DateOnly date)
+        {
+            var courts = await _courtRepository.GetAll();
+            var reservations = await _reservationRepository.GetAllForAgenda(date);
+
+            // Ocupan un turno: señadas y pagos en curso
+            var active = reservations
+                .Where(r => r.Status == StatusEnum.Confirmed || r.Status == StatusEnum.PendingPayment)
+                .ToList();
+            var confirmed = active.Where(r => r.Status == StatusEnum.Confirmed).ToList();
+
+            // Señas que quedaron para el dueño: canceladas que se habían pagado, tardías
+            // o con la devolución ya resuelta como "no corresponde"
+            var retained = reservations
+                .Where(r => r.Status == StatusEnum.Cancelled
+                    && r.MpPaymentId != null
+                    && (!r.RefundReviewRequired || r.RefundGranted == false))
+                .Sum(r => r.PaidAmount);
+
+            return new AgendaDto
+            {
+                Date = date,
+                Hours = Enumerable
+                    .Range(BookingRules.FirstHour, BookingRules.LastHour - BookingRules.FirstHour + 1)
+                    .Select(h => $"{h:00}:00")
+                    .ToList(),
+                Courts = courts
+                    .OrderBy(c => c.Id)
+                    .Select(c => new AgendaCourtDto { Id = c.Id, Name = c.Name })
+                    .ToList(),
+                Slots = active
+                    .OrderBy(r => r.Time)
+                    .Select(r => new AgendaSlotDto
+                    {
+                        ReservationId = r.Id,
+                        CourtId = r.CourtId,
+                        Court = r.Court.Name,
+                        Time = r.Time.ToString(@"hh\:mm"),
+                        Status = r.Status.ToString(),
+                        ClientName = r.Client.FullName,
+                        ClientPhone = r.Client.PhoneNumber,
+                        PaidAmount = r.PaidAmount,
+                        BalanceDue = r.Status == StatusEnum.Confirmed ? r.TotalPrice - r.PaidAmount : 0
+                    })
+                    .ToList(),
+                Summary = new AgendaSummaryDto
+                {
+                    ConfirmedCount = confirmed.Count,
+                    DepositsCollected = confirmed.Sum(r => r.PaidAmount),
+                    BalanceToCollect = confirmed.Sum(r => r.TotalPrice - r.PaidAmount),
+                    DepositsRetained = retained,
+                    PendingPayments = active.Count - confirmed.Count
+                }
+            };
+        }
+        
+        public async Task<List<ReservationDto>> Search(string query)
+        {
+            if (string.IsNullOrWhiteSpace(query) || query.Trim().Length < 2)
+                throw new Exception("Escribí al menos 2 caracteres para buscar.");
+
+            var reservations = await _reservationRepository.Search(query);
+            return reservations.Select(ReservationDto.Create).ToList();
+        }
     }
 }

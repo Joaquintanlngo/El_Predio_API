@@ -25,5 +25,7 @@ namespace Application.Interfaces
         Task HideReservation(int reservationId, int userId);
         Task<List<ReservationDto>> GetPendingRefundReviews();
         Task ResolveRefundReview(int reservationId, bool granted);
+        Task<AgendaDto> GetAgenda(DateOnly date);
+        Task<List<ReservationDto>> Search(string query);
     }
 }
