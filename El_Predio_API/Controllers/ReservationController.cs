@@ -182,5 +182,23 @@ namespace Web.Controllers
                 return BadRequest(new { message = ex.Message });
             }
         }
+
+        [HttpPost("{id:int}/Hide")]
+        public async Task<IActionResult> Hide(int id)
+        {
+            try
+            {
+                await _reservationService.HideReservation(id, User.GetUserIntId());
+                return Ok();
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
     }
 }

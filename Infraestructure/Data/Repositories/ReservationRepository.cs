@@ -98,7 +98,7 @@ namespace Infrastructure.Data.Repositories
             var query = _context.Reservations
                 .Include(c => c.Client)
                 .Include(c => c.Court)
-                .Where(c => c.ClientId == userId)
+                .Where(c => c.ClientId == userId && !c.HiddenByClient)
                 .AsEnumerable();
 
             if (status == "Activas")

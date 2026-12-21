@@ -198,7 +198,7 @@ namespace Application.Services
                 ?? throw new Exception("La reserva no existe.");
 
             if (reservation.ClientId != userId)
-                throw new UnauthorizedAccessException("No podés cancelar una reserva de otro usuario.");
+                throw new UnauthorizedAccessException("Esta reserva no es tuya.");
 
             return reservation;
         }
@@ -219,6 +219,27 @@ namespace Application.Services
                 && timeLeft < TimeSpan.FromHours(BookingRules.CancellationDeadlineHours);
 
             return (true, isLate, null);
+        }
+
+        public async Task HideReservation(int reservationId, int userId)
+        {
+            var reservation = await GetOwnReservation(reservationId, userId);
+
+            if (!CanHide(reservation))
+                throw new Exception("Solo podés ocultar reservas canceladas, no pagadas o ya jugadas.");
+
+            reservation.HiddenByClient = true;
+            await _reservationRepository.Update(reservation);
+        }
+
+        // Se puede ocultar lo que ya no está en juego
+        private static bool CanHide(Reservation reservation)
+        {
+            if (reservation.Status == StatusEnum.Cancelled || reservation.Status == StatusEnum.Expired)
+                return true;
+
+            var start = reservation.Date.ToDateTime(TimeOnly.FromTimeSpan(reservation.Time));
+            return reservation.Status == StatusEnum.Confirmed && start <= DateTime.Now; // ya jugada
         }
     }
 }

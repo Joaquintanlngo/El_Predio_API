@@ -22,5 +22,6 @@ namespace Application.Interfaces
         Task<Reservation> DeleteReservation(int reservationId);
         Task<CancellationInfoDto> GetCancellationPreview(int reservationId, int userId);
         Task<CancellationInfoDto> CancelReservation(int reservationId, int userId);
+        Task HideReservation(int reservationId, int userId);
     }
 }
