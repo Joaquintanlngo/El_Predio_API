@@ -138,5 +138,15 @@ namespace Infrastructure.Data.Repositories
                     && (r.ExpiresAt < limit || (r.ExpiresAt == null && r.CreatedAt < limit)))
                 .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, StatusEnum.Expired));
         }
+
+        public async Task<List<Reservation>> GetPendingRefundReviews()
+        {
+            return await _context.Reservations
+                .Include(r => r.Client)
+                .Include(r => r.Court)
+                .Where(r => r.RefundReviewRequired && r.RefundResolvedAt == null)
+                .OrderBy(r => r.CancelledAt) // la más vieja primero: es la que lleva más tiempo esperando
+                .ToListAsync();
+        }
     }
 }

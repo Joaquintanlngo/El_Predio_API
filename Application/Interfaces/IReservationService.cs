@@ -23,5 +23,7 @@ namespace Application.Interfaces
         Task<CancellationInfoDto> GetCancellationPreview(int reservationId, int userId);
         Task<CancellationInfoDto> CancelReservation(int reservationId, int userId);
         Task HideReservation(int reservationId, int userId);
+        Task<List<ReservationDto>> GetPendingRefundReviews();
+        Task ResolveRefundReview(int reservationId, bool granted);
     }
 }

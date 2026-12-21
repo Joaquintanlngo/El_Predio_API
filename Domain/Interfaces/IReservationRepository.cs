@@ -18,5 +18,6 @@ namespace Domain.Interfaces
         Task<Reservation> GetReservationByCourtDayTime(int courtId, DateOnly date, TimeSpan time);
         Task<List<Reservation>> GetMyReservation(int userId, string status);
         Task ExpirePendingReservations();
+        Task<List<Reservation>> GetPendingRefundReviews();
     }
 }

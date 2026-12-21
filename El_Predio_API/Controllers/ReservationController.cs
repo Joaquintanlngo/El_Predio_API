@@ -200,5 +200,34 @@ namespace Web.Controllers
                 return BadRequest(new { message = ex.Message });
             }
         }
+
+        [HttpGet("[action]")]
+        [Authorize(Roles = "SysAdmin")]
+        public async Task<IActionResult> PendingRefunds()
+        {
+            try
+            {
+                return Ok(await _reservationService.GetPendingRefundReviews());
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPost("{id:int}/ResolveRefund")]
+        [Authorize(Roles = "SysAdmin")]
+        public async Task<IActionResult> ResolveRefund(int id, [FromBody] ResolveRefundRequest request)
+        {
+            try
+            {
+                await _reservationService.ResolveRefundReview(id, request.Granted);
+                return Ok();
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
     }
 }

@@ -255,5 +255,27 @@ namespace Application.Services
             var start = reservation.Date.ToDateTime(TimeOnly.FromTimeSpan(reservation.Time));
             return reservation.Status == StatusEnum.Confirmed && start <= DateTime.Now; // ya jugada
         }
+
+        public async Task<List<ReservationDto>> GetPendingRefundReviews()
+        {
+            var reservations = await _reservationRepository.GetPendingRefundReviews();
+            return reservations.Select(ReservationDto.Create).ToList();
+        }
+
+        public async Task ResolveRefundReview(int reservationId, bool granted)
+        {
+            var reservation = await _reservationRepository.GetById(reservationId)
+                ?? throw new Exception("La reserva no existe.");
+
+            if (!reservation.RefundReviewRequired)
+                throw new Exception("Esta reserva no tiene una devolución para revisar.");
+
+            if (reservation.RefundResolvedAt != null)
+                throw new Exception("Esta devolución ya fue resuelta.");
+
+            reservation.RefundGranted = granted;
+            reservation.RefundResolvedAt = DateTime.UtcNow;
+            await _reservationRepository.Update(reservation);
+        }
     }
 }
