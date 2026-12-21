@@ -10,7 +10,7 @@ namespace Domain.Constants
     {
         public const int FirstHour = 17; // primer turno
         public const int LastHour = 22;  // último turno
-
+        public const int CancellationDeadlineHours = 24; // límite para cancelar sin perder la seña
         public static void Validate(DateOnly date, TimeSpan time)
         {
             if (time.Minutes != 0 || time.Seconds != 0)

@@ -183,6 +183,9 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("ClientId")
                         .HasColumnType("INTEGER");
 
@@ -201,6 +204,9 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime?>("ExpiresAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("HiddenByClient")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long?>("MpPaymentId")
                         .HasColumnType("INTEGER");
 
@@ -209,6 +215,9 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("PreferenceId")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("RefundReviewRequired")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
@@ -276,7 +285,7 @@ namespace Infrastructure.Migrations
                             Id = 2,
                             Email = "joako.tanlon@gmail.com",
                             FullName = "Joaquin Tanlongo",
-                            Password = "$2a$11$ZFG.9Ec7IqbWnXCynO5ckeCJEGkZsz5IfuL7jzegVk9c.htTjrNkO",
+                            Password = "$2a$11$i9DkHylpjksLEVzGWdpvauQfAEcSXwt.ITy/6JNVXDBCgrEGQ6F4W",
                             PhoneNumber = "3412122907",
                             Role = 1
                         },
@@ -285,7 +294,7 @@ namespace Infrastructure.Migrations
                             Id = 3,
                             Email = "marmax0504@gmail.com",
                             FullName = "Maximo Martin",
-                            Password = "$2a$11$tUx2ZczrjIcBrJAIM6rXcuhMFutl22fymwApPA9Kxw7Iprqy8C1UW",
+                            Password = "$2a$11$eqj4bfb77OV1tcQARtoB7O68WiIgNPWIjZ5AsqcZWz3/R9VdaPkTm",
                             PhoneNumber = "3412122908",
                             Role = 1
                         },
@@ -294,7 +303,7 @@ namespace Infrastructure.Migrations
                             Id = 4,
                             Email = "marucomass@gmail.com",
                             FullName = "Mario Massonnat",
-                            Password = "$2a$11$YNX7fJDm/7F5YvZH7H/lHuCYk3kCEoL3XULAdaQpG9slbr9FKrhfW",
+                            Password = "$2a$11$TFUzNpxpI6WgsFKDRY0AmOlFvbfWfb/lWQZpliYDI10vL6/Gq7DnS",
                             PhoneNumber = "3412122909",
                             Role = 1
                         },
@@ -303,7 +312,7 @@ namespace Infrastructure.Migrations
                             Id = 5,
                             Email = "frandepe7@gmail.com",
                             FullName = "Francisco Depetrini",
-                            Password = "$2a$11$lpq/Mq3hTm4YOq.jdj7dp.3Txa5ohLYJ1gRZFRB2B2E0z4ew0Voqy",
+                            Password = "$2a$11$CJ578cJHUT0UMtgF2grHy.YCw0T5nyW3JmUxmILpPhFQf8nwxjGTK",
                             PhoneNumber = "3412122910",
                             Role = 1
                         });
@@ -321,7 +330,7 @@ namespace Infrastructure.Migrations
                             Id = 1,
                             Email = "elpredio@gmail.com",
                             FullName = "El Predio",
-                            Password = "$2a$11$QqvFp8wewkOzwSk2D6Dp/ubbhrhx.hfApNXHqsOWDQe/K0J.DP48K",
+                            Password = "$2a$11$8BgsRyGad5oYJDxf5nwb7OLzDrHPZlWU/XjQGz305phjAWshrlzua",
                             PhoneNumber = "3412121111",
                             Role = 0
                         });

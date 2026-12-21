@@ -20,6 +20,9 @@ namespace Domain.Entities
         public DateTime? ExpiresAt { get; set; }     // hasta cuándo se espera el pago
         public string? PreferenceId { get; set; }
         public long? MpPaymentId { get; set; }       // id del pago en Mercado Pago
+        public DateTime? CancelledAt { get; set; }        // cuándo se canceló (UTC)
+        public bool RefundReviewRequired { get; set; }    // canceló con 24 hs o más: el dueño revisa si devuelve la seña
+        public bool HiddenByClient { get; set; }          // el cliente la ocultó de su historial
         public int ClientId { get; set; }
         public int CourtId { get; set; }
         public Client Client { get; set; }
