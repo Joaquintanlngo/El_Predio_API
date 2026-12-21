@@ -83,10 +83,24 @@ namespace Application.Services
         {
             var reservations = await _reservationRepository.GetMyReservation(userId, status);
 
-            if (reservations == null)
-                throw new Exception("No hay reservas aun");
+            return reservations.Select(r =>
+            {
+                var dto = MyReservationsDto.Create(r);
 
-            return reservations.Select(MyReservationsDto.Create).ToList();
+                dto.CanCancel = EvaluateCancellation(r).canCancel;
+                dto.CanHide = CanHide(r);
+
+                // Se puede retomar el pago si sigue pendiente y el link no venció
+                dto.CanPay = r.Status == StatusEnum.PendingPayment
+                    && r.ExpiresAt > DateTime.UtcNow
+                    && !string.IsNullOrEmpty(r.PreferenceId);
+
+                dto.PaymentUrl = dto.CanPay
+                    ? $"https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id={r.PreferenceId}"
+                    : null;
+
+                return dto;
+            }).ToList();
         }
 
         public async Task<Reservation> CreateReservation(ReservationRequest request)

@@ -19,8 +19,14 @@ namespace Application.Models.Responses
         public int ClientId { get; set; }
         public int CourtId { get; set; }
         public string Court { get; set; }
-        public string ClientName { get; set; }
-        public string ClientPhone { get; set; }
+
+
+        public decimal DepositAmount { get; set; }
+        public bool RefundReviewRequired { get; set; }
+        public bool CanCancel { get; set; }
+        public bool CanHide { get; set; }
+        public bool CanPay { get; set; }
+        public string? PaymentUrl { get; set; }
 
         public static MyReservationsDto Create(Reservation reservation)
         {
@@ -37,8 +43,8 @@ namespace Application.Models.Responses
                 ClientId = reservation.ClientId,
                 CourtId = reservation.CourtId,
                 Court = reservation.Court.Name,
-                ClientName = reservation.Client.FullName,
-                ClientPhone = reservation.Client.PhoneNumber
+                DepositAmount = reservation.DepositAmount,
+                RefundReviewRequired = reservation.RefundReviewRequired
             };
         }
     }

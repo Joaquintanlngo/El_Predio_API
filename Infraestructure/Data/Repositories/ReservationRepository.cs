@@ -91,36 +91,41 @@ namespace Infrastructure.Data.Repositories
         }
         public async Task<List<Reservation>> GetMyReservation(int userId, string status)
         {
-            var currentTime = DateTime.Now.TimeOfDay;
-            var currentDay = DateOnly.FromDateTime(DateTime.Now);
+            var now = DateTime.Now;
+            var today = DateOnly.FromDateTime(now);
+            var currentTime = now.TimeOfDay;
 
+            var reservations = await _context.Reservations
+                .Include(r => r.Court)
+                .Where(r => r.ClientId == userId && !r.HiddenByClient)
+                .ToListAsync();
 
-            var query = _context.Reservations
-                .Include(c => c.Client)
-                .Include(c => c.Court)
-                .Where(c => c.ClientId == userId && !c.HiddenByClient)
-                .AsEnumerable();
+            bool IsFuture(Reservation r) => r.Date > today || (r.Date == today && r.Time >= currentTime);
 
-            if (status == "Activas")
+            return status switch
             {
-                query = query.Where(c =>
-                    (c.Status == StatusEnum.PendingPayment || c.Status == StatusEnum.Confirmed)
-                    && (c.Date > currentDay || (c.Date == currentDay && c.Time >= currentTime))
-                );
-            }
-            else if (status == "Pasadas")
-            {
-                query = query.Where(c =>
-                    c.Date < currentDay || (c.Date == currentDay && c.Time < currentTime)
-                );
-            }
+                // Pendientes y señadas que todavía no se jugaron, la más cercana primero
+                "Proximas" => reservations
+                    .Where(r => (r.Status == StatusEnum.PendingPayment || r.Status == StatusEnum.Confirmed) && IsFuture(r))
+                    .OrderBy(r => r.Date).ThenBy(r => r.Time)
+                    .ToList(),
 
-            var result = query
-                .OrderBy(c => c.Date)
-                .ThenBy(c => c.Time)
-                .ToList();
+                // Señadas que ya pasaron, la más reciente primero
+                "Jugadas" => reservations
+                    .Where(r => r.Status == StatusEnum.Confirmed && !IsFuture(r))
+                    .OrderByDescending(r => r.Date).ThenByDescending(r => r.Time)
+                    .ToList(),
 
-            return await Task.FromResult(result);
+                // Canceladas y no pagadas, la más reciente primero
+                "Canceladas" => reservations
+                    .Where(r => r.Status == StatusEnum.Cancelled || r.Status == StatusEnum.Expired)
+                    .OrderByDescending(r => r.Date).ThenByDescending(r => r.Time)
+                    .ToList(),
+
+                _ => reservations
+                    .OrderByDescending(r => r.Date).ThenByDescending(r => r.Time)
+                    .ToList()
+            };
         }
 
         public async Task ExpirePendingReservations()
